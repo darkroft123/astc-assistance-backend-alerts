@@ -1,0 +1,46 @@
+✅ Guardado en bucket simulado: imagenes_recibidas\imagen1.jpeg
+🔍 Analizando: imagen1.jpeg
+Respuesta cruda: ```json
+{
+  "persona_reconocida": true,
+  "nombre_detectado": "No se puede ver texto",
+  "esta_trabajando": false,
+  "modalidad": "no_laboral",
+  "confianza": 0,
+  "evidencias_positivas": [],
+  "evidencias_negativas": ["foto de cuaderno", "texto"],
+  "razon_principal": "No está trabajando en oficina ni home office, foto muestra una habitación residencial con cama y mesa",
+  "recomendacion": "Recha...
+
+=== RESULTADO FINAL ===
+{
+  "persona_reconocida": true,
+  "nombre_detectado": "No se puede ver texto",
+  "esta_trabajando": false,
+  "modalidad": "no_laboral",
+  "confianza": 0,
+  "evidencias_positivas": [],
+  "evidencias_negativas": [
+    "foto de cuaderno",
+    "texto"
+  ],
+  "razon_principal": "No está trabajando en oficina ni home office, foto muestra una habitación residencial con cama y mesa",
+  "recomendacion": "Rechazar - Imagen inválida"
+}
+
+=== RESULTADO ===
+{
+  "persona_reconocida": true,
+  "nombre_detectado": "No se puede ver texto",
+  "esta_trabajando": false,
+  "modalidad": "no_laboral",
+  "confianza": 0,
+  "evidencias_positivas": [],
+  "evidencias_negativas": [
+    "foto de cuaderno",
+    "texto"
+  ],
+  "razon_principal": "No está trabajando en oficina ni home office, foto muestra una habitación residencial con cama y mesa",
+  "recomendacion": "Rechazar - Imagen inválida"
+}
+INFO:     127.0.0.1:60564 - "POST /analizar HTTP/1.1" 200 OK

@@ -1,0 +1,14 @@
+{
+  "persona_reconocida": true,
+  "nombre_detectado": "No se puede ver texto",
+  "esta_trabajando": false,
+  "modalidad": "no_laboral",
+  "confianza": 0,
+  "evidencias_positivas": [],
+  "evidencias_negativas": [
+    "foto de cuaderno",
+    "texto"
+  ],
+  "razon_principal": "No está trabajando en oficina ni home office, foto muestra una habitación residencial con cama y mesa",
+  "recomendacion": "Rechazar - Imagen inválida"
+}

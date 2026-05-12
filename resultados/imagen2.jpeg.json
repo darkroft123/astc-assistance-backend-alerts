@@ -1,0 +1,14 @@
+{
+  "persona_reconocida": true,
+  "nombre_detectado": "Juan Pérez",
+  "esta_trabajando": true,
+  "modalidad": "oficina | home_office | no_laboral",
+  "confianza": 85,
+  "evidencias_positivas": [
+    "frente a computadora",
+    "escritorio ordenado"
+  ],
+  "evidencias_negativas": [],
+  "razon_principal": "Está trabajando en home office",
+  "recomendacion": "Marcar asistencia"
+}

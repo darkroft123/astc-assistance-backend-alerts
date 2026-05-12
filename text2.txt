@@ -1,0 +1,65 @@
+✅ Guardado en bucket simulado: imagenes_recibidas\foto2.jpg
+🔍 Analizando: foto2.jpg
+Respuesta cruda: {
+  "persona_reconocida": false,
+  "nombre_detectado": null,
+  "esta_trabajando": false,
+  "modalidad": "no_laboral",
+  "confianza": 95,
+  "evidencias_positivas": [],
+  "evidencias_negativas": ["La imagen muestra solo un cuaderno con texto, no hay persona"],
+  "razon_principal": "Imagen inválida - No hay persona visible",
+  "recomendacion": "Rechazar - Imagen inválida"
+}
+
+=== RESULTADO FINAL ===
+{
+  "persona_reconocida": false,
+  "nombre_detectado": null,
+  "esta_trabajando": false,
+  "modalidad": "no_laboral",
+  "confianza": 95,
+  "evidencias_positivas": [],
+  "evidencias_negativas": [
+    "La imagen muestra solo un cuaderno con texto, no hay persona"
+  ],
+  "razon_principal": "Imagen inválida - No hay persona visible",
+  "recomendacion": "Rechazar - Imagen inválida"
+}
+
+=== RESULTADO ===
+{
+  "persona_reconocida": false,
+  "nombre_detectado": null,
+  "esta_trabajando": false,
+  "modalidad": "no_laboral",
+  "confianza": 95,
+  "evidencias_positivas": [],
+  "evidencias_negativas": [
+    "La imagen muestra solo un cuaderno con texto, no hay persona"
+  ],
+  "razon_principal": "Imagen inválida - No hay persona visible",
+  "recomendacion": "Rechazar - Imagen inválida"
+}
+INFO:     127.0.0.1:59369 - "POST /analizar HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [11940]
+PS D:\Proyectos\Prácticas\asistencia-backend> python main.py
+INFO:     Started server process [8756]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:64812 - "GET /docs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64812 - "GET /openapi.json HTTP/1.1" 200 OK
+✅ Guardado en bucket simulado: imagenes_recibidas\foto2.jpg
+🔍 Analizando imagen: foto2.jpg
+Respuesta cruda Ollama: Lo siento, pero no puedo analizar la imagen proporcionada ya que no hay una imagen para analizar. Si puedes proporcionar la imagen deseada, estaré encantado de ayudarte con cualquier pregunta o información que necesites sobre ella.
+
+=== RESULTADO ===
+{
+  "error": "Expecting value: line 1 column 1 (char 0)",
+  "raw": "Lo siento, pero no puedo analizar la imagen proporcionada ya que no hay una imagen para analizar. Si puedes proporcionar la imagen deseada, estaré encantado de ayudarte con cualquier pregunta o información que necesites sobre ella."
+}
+INFO:     127.0.0.1:57554 - "POST /analizar HTTP/1.1" 200 OK

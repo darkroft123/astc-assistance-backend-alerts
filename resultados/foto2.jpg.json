@@ -1,0 +1,10 @@
+{
+  "posible_fraude": false,
+  "is_real": true,
+  "coincide_con_registro": true,
+  "similaridad": 0.7047559022903442,
+  "umbral_usado": 0.58,
+  "score_real": 0.9999798536300659,
+  "evidencias": [],
+  "autorizado": true
+}

@@ -1,0 +1,11 @@
+{
+  "posible_fraude": true,
+  "evidencias": [
+    "No se detectó ninguna cara"
+  ],
+  "autorizado": false,
+  "hora_actual": "07:46:10",
+  "fecha_actual": "2026-05-12",
+  "horario_correcto": false,
+  "mensaje_horario": "Asistencia fuera de horario (límite: 7:00 AM)"
+}
