@@ -8,7 +8,7 @@ from minio_simulado import minio
 from image_processor import comprimir_imagen
 
 # === UniFace ===
-from uniface import RetinaFace, ArcFace, MiniFASNet, compute_similarity
+# from uniface import RetinaFace, ArcFace, MiniFASNet, compute_similarity
 
 # Cargar modelos
 try:
