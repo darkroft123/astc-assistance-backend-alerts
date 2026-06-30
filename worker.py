@@ -3,12 +3,12 @@ import json
 import cv2
 import os
 import traceback
-from datetime import datetime
+from datetime import datetime, time, timedelta
 from minio_simulado import minio
 from image_processor import comprimir_imagen
 
 # === UniFace ===
-# from uniface import RetinaFace, ArcFace, MiniFASNet, compute_similarity
+from uniface import RetinaFace, ArcFace, MiniFASNet, compute_similarity
 
 # Cargar modelos
 try:
@@ -21,7 +21,8 @@ except Exception as e:
     detector = recognizer = spoofer = None
 
 
-def procesar_imagen(nombre_archivo: str, id_empleado: str = "foto1"):
+def procesar_imagen(nombre_archivo: str, id_empleado: str = "foto1",
+                    work_start_time: str = None, grace_minutes: int = 0):
     if detector is None:
         return {"error": "Modelos de IA no se pudieron cargar"}
 
@@ -29,7 +30,7 @@ def procesar_imagen(nombre_archivo: str, id_empleado: str = "foto1"):
     if not ruta:
         return {"error": "Imagen no encontrada en MinIO"}
 
-    print(f"🔍 Procesando: {nombre_archivo}")
+    print(f"🔍 Procesando: {nombre_archivo} | schedule={work_start_time} grace={grace_minutes}min")
 
     # 1. COMPRESIÓN
     datos_comprimidos, _ = comprimir_imagen(ruta, calidad=65, max_ancho=800)
@@ -43,7 +44,9 @@ def procesar_imagen(nombre_archivo: str, id_empleado: str = "foto1"):
         print("   → Imagen comprimida")
 
     # 2. ANÁLISIS FACIAL + HORARIO
-    resultado = analizar_antifraude_y_verificacion(ruta_a_usar, id_empleado)
+    resultado = analizar_antifraude_y_verificacion(
+        ruta_a_usar, id_empleado, work_start_time, grace_minutes
+    )
 
     print("\n=== RESULTADO FINAL ===")
     print(json.dumps(resultado, indent=2, ensure_ascii=False))
@@ -59,7 +62,8 @@ def procesar_imagen(nombre_archivo: str, id_empleado: str = "foto1"):
     return resultado
 
 
-def analizar_antifraude_y_verificacion(ruta_recibida: str, id_empleado: str):
+def analizar_antifraude_y_verificacion(ruta_recibida: str, id_empleado: str,
+                                          work_start_time: str = None, grace_minutes: int = 0):
     ruta_registrada = f"empleados/{id_empleado}.jpg"
 
     try:
@@ -74,7 +78,7 @@ def analizar_antifraude_y_verificacion(ruta_recibida: str, id_empleado: str):
                 "posible_fraude": True,
                 "evidencias": ["No se detectó ninguna cara"],
                 "autorizado": False,
-                **obtener_info_horario()
+                **obtener_info_horario(work_start_time, grace_minutes)
             }
 
         face = faces[0]
@@ -115,7 +119,7 @@ def analizar_antifraude_y_verificacion(ruta_recibida: str, id_empleado: str):
             evidencias.append(f"❌ Cara no coincide (similaridad: {similarity:.3f})")
 
         # ====================== VERIFICACIÓN DE HORARIO ======================
-        info_horario = obtener_info_horario()
+        info_horario = obtener_info_horario(work_start_time, grace_minutes)
 
         # Decisión final
         autorizado = (not posible_fraude_facial) and info_horario["horario_correcto"]
@@ -146,25 +150,69 @@ def analizar_antifraude_y_verificacion(ruta_recibida: str, id_empleado: str):
             "error": str(e),
             "evidencias": ["Error interno en el análisis"],
             "autorizado": False,
-            **obtener_info_horario()
+            **obtener_info_horario(work_start_time, grace_minutes)
         }
 
 
-def obtener_info_horario():
-    """Retorna información del horario actual"""
+def obtener_info_horario(work_start_time: str = None, grace_minutes: int = 0):
+    """Evalúa asistencia contra el horario efectivo (override o project default)."""
     ahora = datetime.now()
-    hora_actual = ahora.hour
-    minuto_actual = ahora.minute
-    
-    # Configurable: Cambia aquí el límite de hora
-    hora_limite = 7   # 8:00 AM
-    
-    horario_correcto = hora_actual < hora_limite or (hora_actual == hora_limite and minuto_actual == 0)
-    
+    hora_actual_str = ahora.strftime("%H:%M:%S")
+    fecha_actual_str = ahora.strftime("%Y-%m-%d")
+
+    if work_start_time is None:
+        # Fallback: sin horario definido, se considera correcto
+        print(f"[Schedule] No workStartTime provided. Defaulting to ON_TIME.")
+        return {
+            "hora_actual": hora_actual_str,
+            "fecha_actual": fecha_actual_str,
+            "horario_correcto": True,
+            "work_start_time": None,
+            "grace_minutes": 0,
+            "deadline": None,
+            "mensaje_horario": "Horario no definido — se acepta cualquier check-in"
+        }
+
+    try:
+        parts = work_start_time.strip().split(":")
+        h = int(parts[0])
+        m = int(parts[1]) if len(parts) > 1 else 0
+        s = int(parts[2]) if len(parts) > 2 else 0
+        deadline = time(h, m, s)
+    except Exception:
+        print(f"[Schedule] Error parsing workStartTime='{work_start_time}'. Defaulting to ON_TIME.")
+        return {
+            "hora_actual": hora_actual_str,
+            "fecha_actual": fecha_actual_str,
+            "horario_correcto": True,
+            "work_start_time": work_start_time,
+            "grace_minutes": grace_minutes,
+            "deadline": None,
+            "mensaje_horario": "Error al procesar horario — se acepta check-in"
+        }
+
+    grace = grace_minutes if grace_minutes and grace_minutes > 0 else 0
+    now_time = ahora.time()
+    deadline_with_grace = (datetime.combine(ahora.date(), deadline) + timedelta(minutes=grace)).time()
+
+    horario_correcto = now_time <= deadline_with_grace
+
+    mensaje = (
+        f"Check-in {hora_actual_str} | "
+        f"Entrada {deadline.strftime('%H:%M')} + {grace}min gracia = límite {deadline_with_grace.strftime('%H:%M')} | "
+        + ("DENTRO del horario" if horario_correcto else "FUERA de horario (TARDE)")
+    )
+
+    print(f"[Schedule] workStartTime={work_start_time} graceMinutes={grace} "
+          f"deadline={deadline_with_grace.strftime('%H:%M')} now={hora_actual_str} "
+          f"result={'ON_TIME' if horario_correcto else 'LATE'}")
+
     return {
-        "hora_actual": ahora.strftime("%H:%M:%S"),
-        "fecha_actual": ahora.strftime("%Y-%m-%d"),
+        "hora_actual": hora_actual_str,
+        "fecha_actual": fecha_actual_str,
         "horario_correcto": horario_correcto,
-        "mensaje_horario": "Asistencia dentro del horario permitido" if horario_correcto 
-                          else f"Asistencia fuera de horario (límite: {hora_limite}:00 AM)"
+        "work_start_time": work_start_time,
+        "grace_minutes": grace,
+        "deadline": deadline_with_grace.strftime("%H:%M"),
+        "mensaje_horario": mensaje
     }

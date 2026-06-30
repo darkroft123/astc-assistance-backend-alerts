@@ -1,20 +1,27 @@
 FROM python:3.11-slim
 
-# Install system dependencies needed for OpenCV
+# Install system dependencies needed for OpenCV, ONNX Runtime, and InsightFace
 RUN apt-get update && apt-get install -y \
     libgl1 \
     libglib2.0-0 \
+    libgomp1 \
+    libxdamage1 \
+    libxfixes3 \
+    libxcb-shm0 \
+    libxcb-render0 \
+    libxcb1 \
+    libx11-6 \
+    libxext6 \
+    libxrender1 \
+    libxtst6 \
+    libxi6 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
-RUN pip install --no-cache-dir \
-    fastapi \
-    uvicorn \
-    boto3 \
-    Pillow \
-    opencv-python-headless \
-    numpy
+# Install Python dependencies (includes python-multipart, insightface, onnxruntime)
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
