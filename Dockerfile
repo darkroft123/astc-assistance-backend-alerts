@@ -21,7 +21,7 @@ WORKDIR /app
 
 # Install Python dependencies (includes python-multipart, insightface, onnxruntime)
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --default-timeout=120 --no-cache-dir -r requirements.txt
 
 COPY . .
 
