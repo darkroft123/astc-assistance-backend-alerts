@@ -14,17 +14,26 @@ except ImportError:
     logger.warning("insightface not available, face recognition disabled")
     _insightface_available = False
 
+# Global model instance (Singleton) to prevent loading models multiple times
+_shared_app = None
 
-class RetinaFace:
-    def __init__(self):
+def get_shared_app():
+    global _shared_app
+    if _shared_app is None:
         if not _insightface_available:
-            raise ImportError("insightface is required for RetinaFace")
-        self.app = FaceAnalysis(
+            raise ImportError("insightface is required")
+        _shared_app = FaceAnalysis(
             name="buffalo_sc",
             root=os.path.expanduser("~/.insightface"),
             providers=["CPUExecutionProvider"],
         )
-        self.app.prepare(ctx_id=0, det_size=(640, 640))
+        _shared_app.prepare(ctx_id=0, det_size=(640, 640))
+    return _shared_app
+
+
+class RetinaFace:
+    def __init__(self):
+        self.app = get_shared_app()
 
     def detect(self, img):
         faces = self.app.get(img)
@@ -33,14 +42,7 @@ class RetinaFace:
 
 class ArcFace:
     def __init__(self):
-        if not _insightface_available:
-            raise ImportError("insightface is required for ArcFace")
-        self.app = FaceAnalysis(
-            name="buffalo_sc",
-            root=os.path.expanduser("~/.insightface"),
-            providers=["CPUExecutionProvider"],
-        )
-        self.app.prepare(ctx_id=0, det_size=(640, 640))
+        self.app = get_shared_app()
 
     def get_normalized_embedding(self, img, landmarks=None):
         faces = self.app.get(img)
@@ -53,14 +55,7 @@ class ArcFace:
 
 class MiniFASNet:
     def __init__(self):
-        if not _insightface_available:
-            raise ImportError("insightface is required for MiniFASNet")
-        self.app = FaceAnalysis(
-            name="buffalo_sc",
-            root=os.path.expanduser("~/.insightface"),
-            providers=["CPUExecutionProvider"],
-        )
-        self.app.prepare(ctx_id=0, det_size=(640, 640))
+        self.app = get_shared_app()
 
     def predict(self, img, bbox):
         faces = self.app.get(img)
