@@ -94,29 +94,32 @@ def analizar_antifraude_y_verificacion(ruta_recibida: str, id_empleado: str,
                        getattr(spoof_output, 'real_score', 
                        getattr(spoof_output, 'confidence', 0.0)))
 
-        # Verificación 1:1
-        img_reg = cv2.imread(ruta_registrada)
-        if img_reg is None:
-            return {"error": f"No se encontró foto registrada: {ruta_registrada}"}
-
-        faces_reg = detector.detect(img_reg)
-        if not faces_reg:
-            return {"error": "No se detectó cara en la foto registrada"}
-
-        emb_recibida = recognizer.get_normalized_embedding(img, face.landmarks)
-        emb_registrada = recognizer.get_normalized_embedding(img_reg, faces_reg[0].landmarks)
-
-        similarity = compute_similarity(emb_recibida, emb_registrada, normalized=True)
+        # Verificación 1:1 (Solo si el usuario tiene foto de referencia registrada)
+        similarity = 1.0
         umbral = 0.58
-        coincide = similarity >= umbral
+        coincide = True
+        has_reference_photo = False
 
-        posible_fraude_facial = (not is_real) or (not coincide)
+        if os.path.exists(ruta_registrada):
+            img_reg = cv2.imread(ruta_registrada)
+            if img_reg is not None:
+                faces_reg = detector.detect(img_reg)
+                if faces_reg:
+                    has_reference_photo = True
+                    emb_recibida = recognizer.get_normalized_embedding(img, face.landmarks)
+                    emb_registrada = recognizer.get_normalized_embedding(img_reg, faces_reg[0].landmarks)
+                    similarity = compute_similarity(emb_recibida, emb_registrada, normalized=True)
+                    coincide = similarity >= umbral
+
+        posible_fraude_facial = (not is_real) or (has_reference_photo and not coincide)
 
         evidencias = []
         if not is_real:
-            evidencias.append(f"⚠️ POSIBLE FRAUDE (score real: {score_real:.1%})")
-        if not coincide:
-            evidencias.append(f"❌ Cara no coincide (similaridad: {similarity:.3f})")
+            evidencias.append(f"POSIBLE FRAUDE (score real: {score_real:.1%})")
+        if has_reference_photo and not coincide:
+            evidencias.append(f"Cara no coincide (similaridad: {similarity:.3f})")
+        elif not has_reference_photo:
+            print(f"ℹ️ [Alerts] Usuario {id_empleado} sin foto de perfil registrada. Omitiendo comparacion 1:1 sin generar alerta.")
 
         # ====================== VERIFICACIÓN DE HORARIO ======================
         info_horario = obtener_info_horario(work_start_time, grace_minutes)
