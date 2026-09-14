@@ -25,6 +25,9 @@ RUN pip install --default-timeout=120 --no-cache-dir -r requirements.txt
 
 COPY . .
 
+# Ensure writable runtime dirs for arbitrary UID (K8s runAsUser 2000), avoiding Permission denied on photo temp files
+RUN mkdir -p /app/imagenes_recibidas /app/resultados && chmod -R 0777 /app/imagenes_recibidas /app/resultados
+
 EXPOSE 8080
 
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]
