@@ -20,8 +20,12 @@ RUN apt-get update && apt-get install -y \
 WORKDIR /app
 
 # Install Python dependencies (includes python-multipart, insightface, onnxruntime)
+# Indice por defecto pypi.org (lento pero confiable); si querés espejo rapido cuando tu red lo soporte:
+#   --build-arg PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple
+ARG PIP_INDEX_URL=https://pypi.org/simple
 COPY requirements.txt .
-RUN pip install --default-timeout=120 --no-cache-dir -r requirements.txt
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --default-timeout=300 --retries 10 -i "${PIP_INDEX_URL}" -r requirements.txt
 
 COPY . .
 
