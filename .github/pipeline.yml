@@ -1,0 +1,11 @@
+workflow: python
+runs-on: [self-hosted, Linux]
+platform: linux/arm64
+push-image: true
+project-key: astc-assistance-backend-alerts
+dockerfile: Dockerfile
+skip-coverage: true
+lint-no-fail: true
+sign-image: true
+security-scans: secret-scan,sca,sast,image-scan
+security-fail-on: none
