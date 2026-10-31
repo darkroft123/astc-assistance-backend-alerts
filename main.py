@@ -86,7 +86,7 @@ async def analyze_attendance(req: AnalyzeAttendanceRequest):
                 "alert": False,
                 "type": "NO_PHOTO",
                 "severity": "LOW",
-                "message": "No photo provided for analysis"
+                "message": "La asistencia fue registrada sin adjuntar fotografía de respaldo."
             })
 
         filename = f"attendance_{req.attendanceId}.jpg"
@@ -106,7 +106,7 @@ async def analyze_attendance(req: AnalyzeAttendanceRequest):
                 "alert": True,
                 "type": "PHOTO_DOWNLOAD_FAILED",
                 "severity": "HIGH",
-                "message": f"No se pudo descargar la fotografía de asistencia: {e}"
+                "message": "No fue posible recuperar la fotografía adjunta para su validación automática. Se recomienda revisión manual."
             })
 
         print(f"[ALERTS] Processing image | file={filename} | userId={req.userId} | schedule={req.workStartTime} grace={req.graceMinutes}")
@@ -125,14 +125,14 @@ async def analyze_attendance(req: AnalyzeAttendanceRequest):
                 "alert": True,
                 "type": "ANALYSIS_ERROR",
                 "severity": "HIGH",
-                "message": resultado["error"]
+                "message": "No fue posible completar la verificación automática de la fotografía. Se sugiere revisión manual."
             })
 
         deberia_crear_alerta = bool(resultado.get("deberia_crear_alerta", False))
-        tipo_alerta = resultado.get("tipo_alerta", "OK" if not deberia_crear_alerta else "FRAUDE_FACIAL")
+        tipo_alerta = resultado.get("tipo_alerta", "OK" if not deberia_crear_alerta else "FACE_FRAUD")
 
         if deberia_crear_alerta:
-            if tipo_alerta == "SUPLANTACION_IDENTIDAD" or not resultado.get("coincide_con_registro", True):
+            if tipo_alerta in ("SUPLANTACION_IDENTIDAD", "FACE_MISMATCH") or not resultado.get("coincide_con_registro", True):
                 severity = "CRITICAL"
             else:
                 severity = "HIGH"
@@ -143,7 +143,7 @@ async def analyze_attendance(req: AnalyzeAttendanceRequest):
         mensaje = (
             "; ".join(evidencias)
             if evidencias
-            else "Verificación biométrica facial exitosa"
+            else "Verificación facial completada correctamente."
         )
 
         print(f"[ALERTS] Analysis complete | fraud={resultado.get('posible_fraude', False)} | alert={deberia_crear_alerta} | type={tipo_alerta} | severity={severity}")
@@ -157,11 +157,12 @@ async def analyze_attendance(req: AnalyzeAttendanceRequest):
         })
 
     except Exception as e:
+        print(f"[ALERTS] Unexpected error: {e}")
         return JSONResponse(status_code=500, content={
             "alert": True,
             "type": "INTERNAL_ERROR",
             "severity": "HIGH",
-            "message": str(e)
+            "message": "No fue posible completar la verificación automática del registro. Por favor valide la asistencia manualmente."
         })
 
     finally:

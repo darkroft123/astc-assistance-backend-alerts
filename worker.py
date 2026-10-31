@@ -45,11 +45,11 @@ def procesar_imagen(
     check_in_time: str = None,
 ):
     if not _ensure_models_loaded():
-        return {"error": "Modelos de IA no se pudieron cargar"}
+        return {"error": "No fue posible completar la verificación automática de la fotografía. Se sugiere revisión manual."}
 
     ruta = minio.get_path(nombre_archivo)
     if not ruta:
-        return {"error": "Imagen no encontrada en almacenamiento temporal"}
+        return {"error": "No se encontró la fotografía adjunta para completar la validación."}
 
     print(
         f"🔍 Procesando: {nombre_archivo} | empleado={id_empleado} | schedule={work_start_time} grace={grace_minutes}min"
@@ -113,7 +113,7 @@ def analizar_antifraude_y_verificacion(
         # ====================== ANÁLISIS FACIAL ======================
         img = cv2.imread(ruta_recibida)
         if img is None:
-            return {"error": "No se pudo leer la imagen recibida"}
+            return {"error": "La imagen adjunta no pudo ser procesada correctamente. Se recomienda verificar el registro."}
 
         faces = detector.detect(img)
         if not faces:
@@ -124,7 +124,9 @@ def analizar_antifraude_y_verificacion(
                 "coincide_con_registro": False,
                 "similaridad": 0.0,
                 "score_real": 0.0,
-                "evidencias": ["No se detectó ningún rostro humano en la fotografía"],
+                "evidencias": [
+                    "No se logró identificar un rostro visible en la fotografía registrada. Se recomienda revisar la marcación del colaborador."
+                ],
                 "autorizado": False,
                 **info_horario,
                 "deberia_crear_alerta": True,
@@ -180,11 +182,11 @@ def analizar_antifraude_y_verificacion(
         evidencias = []
         if not is_real:
             evidencias.append(
-                f"Rostro con baja confianza biométrica o posible suplantación (confianza: {score_real:.1%})"
+                "La fotografía capturada requiere validación manual por baja nitidez o inconsistencia en la captura facial."
             )
         if has_reference_photo and not coincide:
             evidencias.append(
-                f"El rostro capturado no coincide con el perfil registrado (similaridad: {similarity:.2f})"
+                "La imagen registrada presenta diferencias respecto al perfil del colaborador. Se sugiere revisión por el responsable."
             )
         elif not has_reference_photo:
             print(
@@ -195,9 +197,9 @@ def analizar_antifraude_y_verificacion(
         if not posible_fraude_facial:
             tipo_alerta = "OK"
         elif has_reference_photo and not coincide:
-            tipo_alerta = "SUPLANTACION_IDENTIDAD"
+            tipo_alerta = "FACE_MISMATCH"
         else:
-            tipo_alerta = "FRAUDE_FACIAL"
+            tipo_alerta = "FACE_FRAUD"
 
         autorizado = not posible_fraude_facial
 
@@ -222,8 +224,8 @@ def analizar_antifraude_y_verificacion(
         traceback.print_exc()
         return {
             "posible_fraude": True,
-            "error": str(e),
-            "evidencias": ["Error interno en el análisis biométrico"],
+            "error": "No fue posible completar la verificación automática de la fotografía. Se sugiere revisión manual.",
+            "evidencias": ["No fue posible completar la verificación automática de la fotografía. Se sugiere revisión manual."],
             "autorizado": False,
             **info_horario,
             "deberia_crear_alerta": True,
