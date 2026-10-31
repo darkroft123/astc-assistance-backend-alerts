@@ -1,4 +1,5 @@
 import os
+import tempfile
 import numpy as np
 import logging
 
@@ -17,14 +18,42 @@ except ImportError:
 # Global model instance (Singleton) to prevent loading models multiple times
 _shared_app = None
 
+
+def _resolve_model_root() -> str:
+    """Resolve a writable or pre-populated directory for InsightFace models (safe for K8s UID 2000)."""
+    candidates = [
+        os.environ.get("INSIGHTFACE_ROOT"),
+        "/app/.insightface",
+        os.path.join(tempfile.gettempdir(), ".insightface"),
+        os.path.expanduser("~/.insightface"),
+    ]
+    for candidate in candidates:
+        if not candidate:
+            continue
+        # If pre-populated models exist, use immediately
+        if os.path.isdir(os.path.join(candidate, "models", "buffalo_sc")):
+            return candidate
+        try:
+            os.makedirs(candidate, exist_ok=True)
+            if os.access(candidate, os.W_OK):
+                return candidate
+        except OSError:
+            continue
+    fallback = os.path.join(tempfile.gettempdir(), ".insightface")
+    os.makedirs(fallback, exist_ok=True)
+    return fallback
+
+
 def get_shared_app():
     global _shared_app
     if _shared_app is None:
         if not _insightface_available:
             raise ImportError("insightface is required")
+        model_root = _resolve_model_root()
+        logger.info(f"Loading InsightFace buffalo_sc from root={model_root}")
         _shared_app = FaceAnalysis(
             name="buffalo_sc",
-            root=os.path.expanduser("~/.insightface"),
+            root=model_root,
             providers=["CPUExecutionProvider"],
         )
         _shared_app.prepare(ctx_id=0, det_size=(640, 640))
@@ -44,12 +73,15 @@ class ArcFace:
     def __init__(self):
         self.app = get_shared_app()
 
-    def get_normalized_embedding(self, img, landmarks=None):
-        faces = self.app.get(img)
-        if not faces:
-            return None
-        face = faces[0]
-        emb = getattr(face, "normed_embedding", None) or getattr(face, "embedding", None)
+    def get_normalized_embedding(self, img, landmarks=None, face=None):
+        if face is None:
+            faces = self.app.get(img)
+            if not faces:
+                return None
+            face = max(faces, key=lambda f: float(getattr(f, "det_score", 0.0)))
+        emb = getattr(face, "normed_embedding", None)
+        if emb is None:
+            emb = getattr(face, "embedding", None)
         return emb
 
 
@@ -57,13 +89,14 @@ class MiniFASNet:
     def __init__(self):
         self.app = get_shared_app()
 
-    def predict(self, img, bbox):
-        faces = self.app.get(img)
+    def predict(self, img, bbox=None, faces=None):
+        if faces is None:
+            faces = self.app.get(img)
         if not faces:
             return 0, 0.0
-        best = max(faces, key=lambda f: f.det_score)
-        score = float(best.det_score)
-        label = 1 if score > 0.5 else 0
+        best = max(faces, key=lambda f: float(getattr(f, "det_score", 0.0)))
+        score = float(getattr(best, "det_score", 0.0))
+        label = 1 if score >= 0.50 else 0
         return label, score
 
 

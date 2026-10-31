@@ -19,9 +19,10 @@ RUN apt-get update && apt-get install -y \
 
 WORKDIR /app
 
-# Install Python dependencies (includes python-multipart, insightface, onnxruntime)
-# Indice por defecto pypi.org (lento pero confiable); si querés espejo rapido cuando tu red lo soporte:
-#   --build-arg PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple
+# Safe runtime environment for non-root UID (e.g. K8s runAsUser: 2000)
+ENV HOME=/tmp
+ENV INSIGHTFACE_ROOT=/app/.insightface
+
 ARG PIP_INDEX_URL=https://pypi.org/simple
 COPY requirements.txt .
 RUN --mount=type=cache,target=/root/.cache/pip \
@@ -29,8 +30,10 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 
 COPY . .
 
-# Ensure writable runtime dirs for arbitrary UID (K8s runAsUser 2000), avoiding Permission denied on photo temp files
-RUN mkdir -p /app/imagenes_recibidas /app/resultados && chmod -R 0777 /app/imagenes_recibidas /app/resultados
+# Pre-download InsightFace buffalo_sc model at build time and grant full permissions to runtime directories
+RUN mkdir -p /app/.insightface /app/imagenes_recibidas /app/resultados \
+    && python -c "from uniface import get_shared_app; get_shared_app(); print('InsightFace buffalo_sc preloaded successfully')" \
+    && chmod -R 0777 /app/.insightface /app/imagenes_recibidas /app/resultados
 
 EXPOSE 8080
 

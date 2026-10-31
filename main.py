@@ -66,12 +66,13 @@ async def procesar_asistencia(
         if temp_path and os.path.exists(temp_path):
             try:
                 os.remove(temp_path)
-            except:
+            except Exception:
                 pass
 
 
 @app.post("/api/analyze-attendance")
 async def analyze_attendance(req: AnalyzeAttendanceRequest):
+    temp_path = None
     try:
         print(f"[ALERTS] Request received | attendanceId={req.attendanceId} | userId={req.userId} | projectId={req.projectId}")
 
@@ -105,7 +106,7 @@ async def analyze_attendance(req: AnalyzeAttendanceRequest):
                 "alert": True,
                 "type": "PHOTO_DOWNLOAD_FAILED",
                 "severity": "HIGH",
-                "message": f"Cannot download photo: {e}"
+                "message": f"No se pudo descargar la fotografía de asistencia: {e}"
             })
 
         print(f"[ALERTS] Processing image | file={filename} | userId={req.userId} | schedule={req.workStartTime} grace={req.graceMinutes}")
@@ -113,7 +114,8 @@ async def analyze_attendance(req: AnalyzeAttendanceRequest):
             nombre_archivo=filename,
             id_empleado=req.userId,
             work_start_time=req.workStartTime,
-            grace_minutes=req.graceMinutes or 0
+            grace_minutes=req.graceMinutes or 0,
+            check_in_time=req.checkIn,
         )
 
         if "error" in resultado:
@@ -126,21 +128,23 @@ async def analyze_attendance(req: AnalyzeAttendanceRequest):
                 "message": resultado["error"]
             })
 
-        deberia_crear_alerta = resultado.get("deberia_crear_alerta", False)
-        tipo_alerta = resultado.get("tipo_alerta", "UNKNOWN")
+        deberia_crear_alerta = bool(resultado.get("deberia_crear_alerta", False))
+        tipo_alerta = resultado.get("tipo_alerta", "OK" if not deberia_crear_alerta else "FRAUDE_FACIAL")
 
-        if resultado.get("posible_fraude", False):
-            if not resultado.get("coincide_con_registro", True):
+        if deberia_crear_alerta:
+            if tipo_alerta == "SUPLANTACION_IDENTIDAD" or not resultado.get("coincide_con_registro", True):
                 severity = "CRITICAL"
             else:
                 severity = "HIGH"
-        elif not resultado.get("horario_correcto", True):
-            severity = "MEDIUM"
         else:
             severity = "LOW"
 
         evidencias = resultado.get("evidencias", [])
-        mensaje = "; ".join(evidencias) if evidencias else "Analisis completado sin anomalias"
+        mensaje = (
+            "; ".join(evidencias)
+            if evidencias
+            else "Verificación biométrica facial exitosa"
+        )
 
         print(f"[ALERTS] Analysis complete | fraud={resultado.get('posible_fraude', False)} | alert={deberia_crear_alerta} | type={tipo_alerta} | severity={severity}")
         print(f"[ALERTS] ALERT_TRIGGER_CHECK | result={tipo_alerta} | severity={severity}")
@@ -161,10 +165,10 @@ async def analyze_attendance(req: AnalyzeAttendanceRequest):
         })
 
     finally:
-        if "temp_path" in locals() and temp_path and os.path.exists(temp_path):
+        if temp_path and os.path.exists(temp_path):
             try:
                 os.remove(temp_path)
-            except:
+            except Exception:
                 pass
 
 
