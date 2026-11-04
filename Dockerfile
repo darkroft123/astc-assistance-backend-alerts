@@ -1,7 +1,7 @@
 FROM python:3.11-slim
 
 # Install system dependencies needed for OpenCV, ONNX Runtime, and InsightFace
-RUN apt-get update && apt-get install -y \
+RUN apt-get update && apt-get install -y --no-install-recommends \
     libgl1 \
     libglib2.0-0 \
     libgomp1 \
@@ -35,6 +35,8 @@ RUN mkdir -p /app/.insightface /app/imagenes_recibidas /app/resultados \
     && python -c "from uniface import get_shared_app; get_shared_app(); print('InsightFace buffalo_sc preloaded successfully')" \
     && chmod -R 0777 /app/.insightface /app/imagenes_recibidas /app/resultados
 
+RUN useradd -u 2000 -m appuser
+USER appuser
 EXPOSE 8080
 
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]
