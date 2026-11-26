@@ -5,8 +5,33 @@ from pydantic import BaseModel
 from typing import Optional
 import shutil
 import os
+import ipaddress
+from urllib.parse import urlparse
 import requests
 from worker import procesar_imagen
+
+def is_safe_photo_url(url: str) -> bool:
+    """Validate photo URL to mitigate SSRF vulnerabilities."""
+    try:
+        parsed = urlparse(url)
+        if parsed.scheme not in ("http", "https"):
+            return False
+        host = parsed.hostname
+        if not host:
+            return False
+        # Disallow localhost, loopback and cloud metadata service
+        if host.lower() in ("localhost", "127.0.0.1", "::1", "169.254.169.254", "0.0.0.0"):
+            return False
+        try:
+            ip = ipaddress.ip_address(host)
+            if ip.is_loopback or ip.is_link_local or ip.is_multicast:
+                return False
+        except ValueError:
+            # host is a valid domain name
+            pass
+        return True
+    except Exception:
+        return False
 
 app = FastAPI(title="Assistance Backend - Anti-Fraude")
 
@@ -92,6 +117,15 @@ async def analyze_attendance(req: AnalyzeAttendanceRequest):
         filename = f"attendance_{req.attendanceId}.jpg"
         temp_path = f"imagenes_recibidas/{filename}"
         print(f"[ALERTS] Downloading photo from {photo_url}")
+
+        if not is_safe_photo_url(photo_url):
+            print(f"[ALERTS] Blocked unsafe photo URL (SSRF guard): {photo_url}")
+            return JSONResponse(status_code=400, content={
+                "alert": True,
+                "type": "INVALID_PHOTO_URL",
+                "severity": "HIGH",
+                "message": "La URL de la fotografía no es válida o representa un riesgo de seguridad."
+            })
 
         try:
             resp = requests.get(photo_url, timeout=30)
